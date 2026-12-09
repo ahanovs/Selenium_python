@@ -13,5 +13,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY pytest.ini ./
 COPY pages/ pages/
 COPY tests/ tests/
+COPY scripts/ scripts/
 
 # Команду прогонa задаёт docker-compose (smoke или полный набор)
