@@ -56,14 +56,18 @@ def download_dir():
     return tempfile.mkdtemp(prefix="selenium-downloads-")
 
 
-def _start_session(options):
+def _start_session(options, remote_url):
     """Запуск Chrome и подготовка сессии; при сбое — quit и исключение наверх.
 
     Читающий таймаут команд 30 с вместо 120 с дефолта: зависший на
     перегруженном раннере браузер не должен съедать две минуты до отказа
     (прогон #51: TC-001 упал на сетапе, window/rect не ответила).
     """
-    driver = webdriver.Chrome(options=options)
+    if remote_url:
+        # Docker Compose: браузер живёт в соседнем контейнере (Grid).
+        driver = webdriver.Remote(command_executor=remote_url, options=options)
+    else:
+        driver = webdriver.Chrome(options=options)
     # Читающий таймаут команд 30 с вместо 120 с дефолта: зависший на
     # перегруженном раннере браузер не должен съедать две минуты до отказа
     # (прогон #51: TC-001 упал на сетапе, window/rect не ответила).
@@ -75,14 +79,16 @@ def _start_session(options):
         driver.command_executor.set_timeout(30)
     try:
         driver.set_window_size(1280, 720)
-        # Вьюпорт фиксируем через CDP: на CI-раннере оконный размер ненадёжен
-        # (фактическая высота выходила ~578px, страница не прокручивалась,
-        # элементы ниже 578px были недостижимы). 1600px — вся форма видна
-        # целиком, тесты не зависят от прокрутки и липкой шапки.
-        driver.execute_cdp_cmd(
-            "Emulation.setDeviceMetricsOverride",
-            {"mobile": False, "width": 1280, "height": 1600, "deviceScaleFactor": 1},
-        )
+        if not remote_url:
+            # Вьюпорт фиксируем через CDP: на CI-раннере оконный размер ненадёжен
+            # (фактическая высота выходила ~578px, страница не прокручивалась,
+            # элементы ниже 578px были недостижимы). 1600px — вся форма видна
+            # целиком, тесты не зависят от прокрутки и липкой шапки.
+            # Через Grid CDP не прокидывается — там окно задаёт --window-size.
+            driver.execute_cdp_cmd(
+                "Emulation.setDeviceMetricsOverride",
+                {"mobile": False, "width": 1280, "height": 1600, "deviceScaleFactor": 1},
+            )
         BasicElementsPage(driver).open()
         # Eager-стратегия возвращает управление на DOMContentLoaded — скрипты
         # стенда ещё не дозагрузились, и первый тест после холодного старта
@@ -98,6 +104,7 @@ def _start_session(options):
 
 @pytest.fixture
 def driver(download_dir):
+    remote_url = os.environ.get("SELENIUM_REMOTE_URL")
     options = webdriver.ChromeOptions()
     # Полная загрузка страницы тяжёлая (шрифты, анимации) — достаточно DOM.
     options.page_load_strategy = "eager"
@@ -110,7 +117,12 @@ def driver(download_dir):
     # Контракт координатных кликов TC-011/TC-012: фон модалки — точка
     # (200, 500), валидна при вьюпорте 1280×1600. Не менять независимо
     # от тестов; комментарии к координатам — в PROJECT.md ai-cheklistyor.
-    options.add_argument("--window-size=1280,720")
+    # Локально и на CI окно 720 + CDP-вьюпорт 1600; через Grid CDP не
+    # прокидывается — окно сразу 1600 (вьюпорт ~1480: координатные кейсы
+    # TC-011/TC-012 в Docker smoke не входят).
+    options.add_argument(
+        "--window-size=1280,1600" if remote_url else "--window-size=1280,720"
+    )
     # Файлы скачиваются без диалога в чистый каталог теста (TC-024).
     options.add_experimental_option(
         "prefs",
@@ -120,7 +132,7 @@ def driver(download_dir):
         },
     )
     try:
-        driver = _start_session(options)
+        driver = _start_session(options, remote_url)
     except Exception as first_error:  # noqa: BLE001 — любой сбой старта
         # (зависший браузер, сеть) лечится одним перезапуском сессии;
         # повторный сбой уходит автору теста без глушения.
@@ -129,7 +141,7 @@ def driver(download_dir):
             f"({first_error.__class__.__name__}) — перезапускаю драйвер",
             stacklevel=2,
         )
-        driver = _start_session(options)
+        driver = _start_session(options, remote_url)
     try:
         yield driver
     finally:

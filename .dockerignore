@@ -1,0 +1,15 @@
+.git
+.venv
+.pytest_cache
+.ruff_cache
+__pycache__
+reports
+allure-results
+docs
+.github
+.zcode
+.githooks
+*.md
+*.docx
+Dockerfile
+docker-compose.yml

@@ -111,6 +111,22 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # Docker smoke: контейнеризация работает — образ собирается, тесты внутри
+  # контейнера ходят в Chrome соседнего контейнера через Selenium Grid.
+  # Ветку проверяет всегда; публикация Allure от него не зависит.
+  docker-smoke:
+    name: Docker Compose (smoke)
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # Docker и compose v2 предустановлены на ubuntu-latest
+      - name: Build and run smoke inside compose
+        run: docker compose up --build --abort-on-container-exit --exit-code-from tests
+
   # 3. Allure report — генерация отчёта из результатов Tests и публикация
   # на GitHub Pages. Публикуется только с main: сайт = отчёт последнего
   # смерженного прогона (включая красный — по нему и разбираются падения).
