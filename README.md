@@ -89,6 +89,21 @@ TC-064 (мигание рендера фронта — ассертить миг
 - `.github/workflows/` — CI (ruff + pytest + Telegram) и stability-check
 - `.githooks/` — pre-push гейт; включение: `git config core.hooksPath .githooks`
 
+## Запуск в Docker
+
+Smoke-набор из Блока 1 (TC-001, TC-002) поднимается двумя контейнерами:
+Selenium Grid с Chrome и машина запуска тестов. Тесты ходят в браузер через
+`SELENIUM_REMOTE_URL` — фикстура драйвера сама переключается на
+RemoteWebDriver, Page Object'ы не меняются.
+
+```
+docker compose up --build --abort-on-container-exit --exit-code-from tests
+```
+
+`docker compose down` после прогона; дампы падений остаются в `reports/`.
+На каждый PR этот путь проверяет джоба «Docker Compose (smoke)» в CI.
+Полный прогон в контейнере: заменить команду tests-сервиса на `pytest tests/ -q`.
+
 ## Локальный прогон
 
 ```

@@ -1,0 +1,22 @@
+# Два контейнера: Grid с Chrome и машина запуска тестов.
+# Прогон: docker compose up --build --abort-on-container-exit --exit-code-from tests
+services:
+  chrome:
+    image: selenium/standalone-chrome:latest
+    # Chrome без shm падает — тот же смысл, что --disable-dev-shm-usage в фикстуре
+    shm_size: 2gb
+    ports:
+      - "4444:4444" # консоль Grid: http://localhost:4444/ui
+
+  tests:
+    build: .
+    environment:
+      # Фикстура драйвера видит переменную и переключается на RemoteWebDriver
+      SELENIUM_REMOTE_URL: http://chrome:4444/wd/hub
+    depends_on:
+      - chrome
+    volumes:
+      - ./reports:/app/reports # дампы падений остаются на хосте
+    command: >
+      sh -c "python scripts/wait-for-grid.py &&
+             pytest tests/test_basic_elements.py -k 'tc001 or tc002' -m ui -q"
