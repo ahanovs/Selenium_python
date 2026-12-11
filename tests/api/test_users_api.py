@@ -166,7 +166,10 @@ class TestUsersApi:
     @allure.severity(allure.severity_level.MINOR)
     def test_tc044_special_input_facts(self, client, make_user):
         """TC-044: спецввод — регистр email, пробелы, Ё/эмоджи, отсутствие Content-Type."""
-        with allure.step("Email верхним регистром → 201; домен нормализован, локальная часть сохранена; логин другим регистром → 401"):
+        with allure.step(
+            "Email верхним регистром → 201; домен нормализован, локальная часть сохранена; "
+            "логин другим регистром → 401"
+        ):
             stamp = _ts()
             upper = f"QA.API.{stamp}@TEST.RU"
             r = client.register("probe-upper", upper, PASSWORD)
@@ -186,7 +189,10 @@ class TestUsersApi:
             r3 = client.register("Ёлка-User🙂", f"qa.tc044e.{_ts()}@test.ru", PASSWORD)
             assert r3.status_code == 201, f"Ё/эмоджи в username должны приниматься: {r3.status_code} {r3.text[:200]}"
             make_user.track({"email": r3.json()["email"], "password": PASSWORD, "access": r3.json()["access"]})
-        with allure.step("POST совсем без Content-Type → 415 «Unsupported media type text/plain» (DRF считает отсутствие заголовка text/plain)"):
+        with allure.step(
+            "POST совсем без Content-Type → 415 «Unsupported media type text/plain» "
+            "(DRF считает отсутствие заголовка text/plain)"
+        ):
             r4 = client.register_no_content_type(
                 {"username": "probe-no-ct", "email": f"qa.tc044c.{_ts()}@test.ru", "password": PASSWORD}
             )
@@ -321,7 +327,9 @@ class TestUsersApi:
             assert r2.status_code == 400 and "This field is required." in r2.text, f"не то сообщение: {r2.text[:200]}"
         with allure.step("Пустые строки → 400 blank"):
             r3 = client.jwt_create_raw({"email": "", "password": ""})
-            assert r3.status_code == 400 and "This field may not be blank." in r3.text, f"не то сообщение: {r3.text[:200]}"
+            assert r3.status_code == 400 and "This field may not be blank." in r3.text, (
+                f"не то сообщение: {r3.text[:200]}"
+            )
 
     @allure.severity(allure.severity_level.NORMAL)
     def test_tc052_jwt_refresh(self, client, api_user):

@@ -22,7 +22,10 @@ def delete_user_by_creds(base_url, email, password):
             timeout=TIMEOUT,
         )
         if login.status_code != 200:
-            warnings.warn(f"[уборка] {email}: логин {login.status_code} — аккаунт уже недоступен, пропущен")
+            warnings.warn(
+                f"[уборка] {email}: логин {login.status_code} — аккаунт уже недоступен, пропущен",
+                stacklevel=2,
+            )
             return
         access = login.json()["access"]
         r = requests.delete(
@@ -32,9 +35,15 @@ def delete_user_by_creds(base_url, email, password):
             timeout=TIMEOUT,
         )
         if r.status_code != 204:
-            warnings.warn(f"[уборка] {email}: DELETE {r.status_code} — не убран")
+            warnings.warn(
+                f"[уборка] {email}: DELETE {r.status_code} — не убран",
+                stacklevel=2,
+            )
     except requests.RequestException as e:
-        warnings.warn(f"[уборка] {email}: сетевая ошибка {e} — не убран")
+        warnings.warn(
+            f"[уборка] {email}: сетевая ошибка {e} — не убран",
+            stacklevel=2,
+        )
 
 
 class ApiClient:

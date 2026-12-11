@@ -157,7 +157,8 @@ WebDriverWait(driver, 10).until(EC.visibility_of_element_located(BasicPage.toast
 
 Отдаём только зелёные. Красный PR — сначала себе.
 
-Линт `python -m ruff check .` — ноль ошибок.
+Линт `python -m ruff check .` — ноль ошибок. Правила — в `ruff.toml`;
+отключать правило только с техническим обоснованием в описании PR.
 
 Новые и изменённые тесты — десятикратный прогон на флаки:
 

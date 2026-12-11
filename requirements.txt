@@ -1,7 +1,9 @@
-selenium>=4.20
-pytest>=8.0
-pytest-repeat>=0.9
-pytest-xdist>=3.6
-allure-pytest>=2.13
-ruff>=0.6
-requests>=2.31
+# Версии закреплены: локально, в CI и в Docker ставится одно и то же.
+# Обновление зависимости — отдельным коммитом с прогоном набора.
+selenium==4.50.0
+pytest==9.1.1
+pytest-repeat==0.9.4
+pytest-xdist==3.8.0
+allure-pytest==2.16.2
+ruff==0.17.6
+requests==2.34.2

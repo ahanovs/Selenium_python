@@ -105,6 +105,7 @@ TC-064 (мигание рендера фронта — ассертить миг
 - `docs/checklist.md` — чеклист (дизайн вперёд)
 - `docs/test-cases/` — тест-кейсы в полном формате
 - `CODEX.md` — кодекс автотестов: правила, которых требует ревью
+- `ruff.toml` — правила линтера, `requirements.txt` — зависимости с закреплёнными версиями
 - `.zcode/skills/` — скиллы ИИ-агентов (чеклистёр, тест-кейсер, автоматизатор)
   с PROJECT.md
 - `.github/workflows/` — CI (ruff + pytest + Telegram) и stability-check
@@ -133,6 +134,8 @@ python -m ruff check .
 python -m pytest tests/ -q
 git config core.hooksPath .githooks
 ```
+
+Версии зависимостей закреплены: локально, в CI и в Docker ставится одно и то же.
 
 Тесты идут по живому публичному стенду: Chrome открывается заново на каждый
 кейс, полный прогон занимает ~23 минуты. На CI тот же набор идёт на Ubuntu
