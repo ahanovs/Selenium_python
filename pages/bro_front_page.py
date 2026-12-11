@@ -15,10 +15,13 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-TIMEOUT = 15
+from pages.base_page import BasePage
 
 
-class BroFrontPage:
+class BroFrontPage(BasePage):
+    # Общее ожидание страниц Bro AI — 15 с (в тренажёре 10 с).
+    TIMEOUT = 15
+
     # Адрес фронта — единственное место в наборе; другой стенд задаёт
     # переменная окружения BRO_FRONT_URL (без завершающего слэша).
     BASE_URL = os.environ.get("BRO_FRONT_URL", "http://31.59.114.45:3000").rstrip("/")
@@ -40,13 +43,6 @@ class BroFrontPage:
     # приложение
     LOGOUT_BUTTON = (By.XPATH, "//button[normalize-space()='Выйти из аккаунта']")
     APP_MARKER = (By.XPATH, "//*[normalize-space()='Панель управления']")
-
-    def __init__(self, driver):
-        self.driver = driver
-        self.wait = WebDriverWait(driver, TIMEOUT)
-
-    def _element(self, locator):
-        return self.wait.until(EC.visibility_of_element_located(locator))
 
     # --- навигация ---
 
