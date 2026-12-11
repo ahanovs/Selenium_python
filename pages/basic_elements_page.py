@@ -5,24 +5,23 @@
 локатора нет (тосты, оверлей модалки), описаны в PROJECT.md ai-cheklistyor.
 """
 
-import time
-import warnings
 from typing import ClassVar
 
-from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-TIMEOUT = 10
-# Лимит попыток обращения к элементу со свежей ссылкой (см. _retried).
-STALE_ATTEMPTS = 3
+from pages.base_page import BasePage
 
 
-class BasicElementsPage:
+class BasicElementsPage(BasePage):
     URL = "https://lms.threadqa.ru/xpath-practice-hub/practice/basic-elements"
+    # Липкая шапка стенда перехватывает клики по элементам у верхнего края
+    # вьюпорта CI — найденные элементы прокручиваются в центр (BasePage._element).
+    CENTER_IN_VIEW = True
 
     USERNAME_FIELD = (By.CSS_SELECTOR, "[data-testid='username-field']")
     EMAIL_FIELD = (By.CSS_SELECTOR, "[data-testid='email-field']")
@@ -48,20 +47,6 @@ class BasicElementsPage:
         "Инфо": (By.CSS_SELECTOR, "[data-testid='notify-info']"),
     }
 
-    def __init__(self, driver):
-        self.driver = driver
-        # Stale-игнор на уровне всех ожиданий PO: после refresh/ререндера
-        # React вторая волна может убрать элемент между find и проверкой
-        # видимости — это «перечитай», а не падение (TC-016, прогон #49:
-        # точечный stale-игнор в reload() оказался недостаточным).
-        self.wait = WebDriverWait(
-            self.driver, TIMEOUT,
-            ignored_exceptions=(StaleElementReferenceException,),
-        )
-
-    def open(self):
-        self.driver.get(self.URL)
-
     def wait_new_tab_opened(self, handles_before):
         return self.wait.until(
             lambda driver: next(
@@ -72,66 +57,6 @@ class BasicElementsPage:
 
     def wait_url_contains(self, text):
         return self.wait.until(EC.url_contains(text))
-
-    def _element(self, locator):
-        # Eager-загрузка возвращает управление до монтирования JS-компонентов,
-        # поэтому любое обращение к элементу ждёт его видимости. Центрируем
-        # прокруткой: вьюпорт на CI ~578px, а липкая шапка сайта перехватывает
-        # клики по элементам, оставшимся у верхнего края.
-        element = self.wait.until(EC.visibility_of_element_located(locator))
-        self.driver.execute_script(
-            "arguments[0].scrollIntoView({block: 'center'});", element
-        )
-        return element
-
-    def _retried(self, label, action):
-        """Исполняет действие по свежим ссылкам; при stale — ищет элементы заново.
-
-        WebDriverWait игнорирует stale только ВНУТРИ until(): после возврата
-        ссылки ререндер React может подменить узел до исполнения команды —
-        scrollIntoView в _element, клик, чтение атрибута. Именно в этом окне
-        упал TC-016 в Stability #5 (country_button_text, между until и
-        scrollIntoView). Каждая попытка ищет элементы заново; повтор помечен
-        warning'ом (молчаливые ретраи запрещены — CODEX.md, раздел 8),
-        после лимита — честное падение.
-        """
-        for attempt in range(1, STALE_ATTEMPTS + 1):
-            try:
-                return action()
-            except StaleElementReferenceException:
-                if attempt == STALE_ATTEMPTS:
-                    raise
-                warnings.warn(
-                    f"[stale-повтор] {label}: ссылка устарела, ищу заново "
-                    f"({attempt}/{STALE_ATTEMPTS})",
-                    stacklevel=3,
-                )
-
-    def _click_with_effect(self, locator, effect, timeout=15):
-        """Клик с повтором по эффекту для непрогретого стенда.
-
-        Первый клик может уйти до гидратации React (обработчиков ещё нет,
-        элемент виден, но не отвечает). Оракул — появление эффекта; клик
-        повторяется, пока не выйдет общий таймаут, после чего исключение
-        уходит тесту (CODEX.md, раздел 8). Повтор помечается warning'ом:
-        ретраи не должны быть молчаливыми — частые повторы, попавшие в лог
-        прогона, сигнал разбирать стенд (решение автора 2026-10-26).
-        """
-        deadline = time.monotonic() + timeout
-        clicks = 0
-        while True:
-            self._retried(locator[1], lambda: self._element(locator).click())
-            clicks += 1
-            try:
-                return WebDriverWait(self.driver, 3).until(effect)
-            except TimeoutException:
-                if time.monotonic() >= deadline:
-                    raise
-                warnings.warn(
-                    f"[эффект-клик] {locator[1]}: клик {clicks} не дал "
-                    "эффекта, повторяю",
-                    stacklevel=2,
-                )
 
     def _type(self, locator, value):
         field = self.wait.until(EC.element_to_be_clickable(locator))
@@ -392,8 +317,7 @@ class BasicElementsPage:
             ),
         )
 
-    def reload(self):
-        self.driver.refresh()
+    def wait_ready(self):
         # После перезагрузки React пере-рендерит дерево: первый локатор ловит
         # StaleElementReference (CI-флейк TC-016, прогоны #32/#40). Ждём
         # «устакана» формы, игнорируя stale — WebDriverWait игнорирует только

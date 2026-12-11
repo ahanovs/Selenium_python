@@ -6,19 +6,21 @@ JS-снимком карточки (у бейджа нет testid, классы 
 """
 
 import time
-import warnings
 
-from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-TIMEOUT = 10
+from pages.base_page import BasePage
 
 
-class InteractiveElementsPage:
+class InteractiveElementsPage(BasePage):
     URL = "https://lms.threadqa.ru/xpath-practice-hub/practice/interactive-elements"
+    # Липкая шапка стенда перехватывает клики по элементам у верхнего края
+    # вьюпорта CI — найденные элементы прокручиваются в центр (BasePage._element).
+    CENTER_IN_VIEW = True
 
     PROGRESS_BAR = (By.CSS_SELECTOR, "[data-testid='progress-bar']")
     PROGRESS_PERCENTAGE = (By.CSS_SELECTOR, "[data-testid='progress-percentage']")
@@ -46,76 +48,17 @@ class InteractiveElementsPage:
         "})()"
     )
 
-    def __init__(self, driver):
-        self.driver = driver
-        # Stale-игнор: тот же мотив, что в BasicElementsPage.__init__ —
-        # ререндер после refresh/гидратации не должен ронять чтения.
-        self.wait = WebDriverWait(
-            self.driver, TIMEOUT,
-            ignored_exceptions=(StaleElementReferenceException,),
-        )
-
-    def open(self):
-        self.driver.get(self.URL)
-        # Стенд отдаёт HTML до гидратации React: клик по кнопке-submit в это
-        # время вызывает нативную перезагрузку страницы, и тест циклически
-        # теряет прогресс. Capture-слушатель гасит нативную отправку; на работу
-        # прогидратированных обработчиков кнопки он не влияет.
-        self.driver.execute_script(
-            "window.addEventListener('submit', e => e.preventDefault(), true);"
-        )
-        self.wait_hydrated()
-
-    def wait_hydrated(self, timeout=20):
-        """Ждёт, пока React навесит обработчики (маркер __reactProps$ на кнопке).
-
-        До гидратации клики и send_keys не срабатывают — обработчиков ещё нет.
-        В момент ререндера элемент может временно исчезать из DOM — считаем
-        отсутствие кнопки признаком «ещё не готово» и продолжаем опрос.
-        """
-        return WebDriverWait(self.driver, timeout).until(
-            lambda d: d.execute_script(
-                "var b = document.querySelector('[data-testid=\"start-loading-button\"]');"
-                "if (!b) return false;"
-                "return Object.keys(b).some(function (k) {"
-                "  return k.indexOf('__reactProps$') === 0;"
-                "});"
-            )
-        )
-
-    def _element(self, locator):
-        element = self.wait.until(EC.visibility_of_element_located(locator))
-        self.driver.execute_script(
-            "arguments[0].scrollIntoView({block: 'center'});", element
-        )
-        return element
+    # Маркер гидратации — кнопка «Запустить»: до гидратации клики и send_keys
+    # не срабатывают (обработчиков ещё нет).
+    HYDRATED_SCRIPT = (
+        "var b = document.querySelector('[data-testid=\"start-loading-button\"]');"
+        "if (!b) return false;"
+        "return Object.keys(b).some(function (k) {"
+        "  return k.indexOf('__reactProps$') === 0;"
+        "});"
+    )
 
     # --- прогресс-бар ---
-
-    def _click_with_effect(self, locator, effect, timeout=15):
-        """Клик с повтором по эффекту для непрогретого стенда.
-
-        Первый клик может уйти до гидратации React: кнопка — submit внутри
-        формы без preventDefault, страница просто перезагружается. Оракул —
-        появление эффекта; клик повторяется до общего таймаута, после него
-        исключение уходит тесту (CODEX.md, раздел 8). Повтор помечается
-        warning'ом — молчаливые ретраи запрещены (решение автора 2026-10-26).
-        """
-        deadline = time.monotonic() + timeout
-        clicks = 0
-        while True:
-            self._element(locator).click()
-            clicks += 1
-            try:
-                return WebDriverWait(self.driver, 3).until(effect)
-            except TimeoutException:
-                if time.monotonic() >= deadline:
-                    raise
-                warnings.warn(
-                    f"[эффект-клик] {locator[1]}: клик {clicks} не дал "
-                    "эффекта, повторяю",
-                    stacklevel=2,
-                )
 
     def click_start_wait_loading(self, timeout=20):
         """Кликает «Запустить» и ловит статус, начинающийся с «Загрузка».
@@ -265,12 +208,3 @@ class InteractiveElementsPage:
                 (By.XPATH, f"//p[contains(normalize-space(), '{text}')]")
             )
         )
-
-    def reload(self):
-        """F5 с ожиданием гидратации (зеркало BasicElementsPage.reload).
-
-        После refresh React пере-монтирует дерево: сырые чтения в это время
-        дают пустой снимок и разъехавшиеся значения (CI 2026-10-25, TC-026).
-        """
-        self.driver.refresh()
-        self.wait_hydrated()

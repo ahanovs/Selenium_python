@@ -12,10 +12,10 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-TIMEOUT = 10
+from pages.base_page import BasePage
 
 
-class MultiStepFormPage:
+class MultiStepFormPage(BasePage):
     URL = "https://lms.threadqa.ru/xpath-practice-hub/practice/multi-step-form"
 
     NAME_INPUT = (By.CSS_SELECTOR, "[data-testid='personal-name-input']")
@@ -48,36 +48,16 @@ class MultiStepFormPage:
         "})()"
     )
 
-    def __init__(self, driver):
-        self.driver = driver
-        self.wait = WebDriverWait(driver, TIMEOUT)
-
-    def _element(self, locator):
-        return self.wait.until(EC.visibility_of_element_located(locator))
-
-    def open(self):
-        self.driver.get(self.URL)
-        # Стенд отдаёт HTML до гидратации React: клик по кнопке-submit в это
-        # время вызывает нативную перезагрузку страницы. Capture-слушатель гасит
-        # нативную отправку; на работу прогидратированных обработчиков он не
-        # влияет.
-        self.driver.execute_script(
-            "window.addEventListener('submit', e => e.preventDefault(), true);"
-        )
-        self.wait_hydrated()
-
-    def wait_hydrated(self, timeout=20):
-        """Ждёт, пока React навесит обработчики на кнопку «Далее» wizard."""
-        WebDriverWait(self.driver, timeout).until(
-            lambda d: d.execute_script(
-                "var b = document.querySelector('[data-testid=\"form-next-button\"]') ||"
-                " document.querySelector('button');"
-                "if (!b) return false;"
-                "return Object.keys(b).some(function (k) {"
-                "  return k.indexOf('__reactProps$') === 0;"
-                "});"
-            )
-        )
+    # Маркер гидратации — кнопка «Далее» wizard: до гидратации клики и
+    # send_keys не срабатывают (обработчиков ещё нет).
+    HYDRATED_SCRIPT = (
+        "var b = document.querySelector('[data-testid=\"form-next-button\"]') ||"
+        " document.querySelector('button');"
+        "if (!b) return false;"
+        "return Object.keys(b).some(function (k) {"
+        "  return k.indexOf('__reactProps$') === 0;"
+        "});"
+    )
 
     def progress_percent(self):
         """Процент из элемента прогресса («0%», «50%», «100%»)."""
