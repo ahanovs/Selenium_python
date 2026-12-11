@@ -7,6 +7,8 @@ placeholder'ы. Ассертов здесь нет — страница дейс
 (CODEX.md).
 """
 
+import os
+
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
@@ -17,9 +19,13 @@ TIMEOUT = 15
 
 
 class BroFrontPage:
-    URL_SIGN_UP = "http://31.59.114.45:3000/sign_up"
-    URL_LOGIN = "http://31.59.114.45:3000/login"
-    URL_HOME = "http://31.59.114.45:3000/home"
+    # Адрес фронта — единственное место в наборе; другой стенд задаёт
+    # переменная окружения BRO_FRONT_URL (без завершающего слэша).
+    BASE_URL = os.environ.get("BRO_FRONT_URL", "http://31.59.114.45:3000").rstrip("/")
+
+    URL_SIGN_UP = f"{BASE_URL}/sign_up"
+    URL_LOGIN = f"{BASE_URL}/login"
+    URL_HOME = f"{BASE_URL}/home"
 
     # /sign_up
     EMAIL_SIGN_UP = (By.CSS_SELECTOR, "input[placeholder='your.email@example.com']")

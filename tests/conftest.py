@@ -166,15 +166,24 @@ def _delete_user_quietly(base_url, state):
         warnings.warn(f"[уборка] {email}: сетевая ошибка {e} — не убран")
 
 
+@pytest.fixture(scope="session")
+def base_url():
+    """Базовый URL Bro AI API — единственное место адреса, не в тестах.
+
+    Другой стенд задаётся переменной окружения BRO_API_URL (без завершающего
+    слэша); по умолчанию — учебный стенд.
+    """
+    return os.environ.get("BRO_API_URL", "http://31.59.114.45:8000/api/v1").rstrip("/")
+
+
 @pytest.fixture
-def make_user():
+def make_user(base_url):
     """Фабрика API-пользователей Bro AI (общая для api/ и интеграционных тестов).
 
     register() создаёт уникального пользователя и возвращает изменяемый
     словарь состояния; тест, сменивший пароль, обновляет state["password"].
     register(cleanup=False) — расходный аккаунт без уборки.
     """
-    base_url = "http://31.59.114.45:8000/api/v1"
     created = []
 
     def register(username=None, email=None, password=None, cleanup=True):

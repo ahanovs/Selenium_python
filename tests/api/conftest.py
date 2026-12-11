@@ -1,7 +1,7 @@
-"""Фикстуры API-слоя: base_url, клиент, api_user.
+"""Фикстуры API-слоя: клиент, api_user.
 
-Фабрика пользователей `make_user` и уборка живут в tests/conftest.py —
-они общие для API- и интеграционных тестов (мини-Блок 5).
+Адрес стенда `base_url`, фабрика пользователей `make_user` и уборка живут
+в tests/conftest.py — они общие для API- и интеграционных тестов (мини-Блок 5).
 
 Гигиена общего живого стенда (допущения чеклиста Блока 4):
 - email/username уникальны на каждый прогон (time_ns);
@@ -15,12 +15,6 @@
 import pytest
 
 from tests.api.api_client import ApiClient
-
-
-@pytest.fixture(scope="session")
-def base_url():
-    """Базовый URL API — только здесь, не в тестах."""
-    return "http://31.59.114.45:8000/api/v1"
 
 
 @pytest.fixture
