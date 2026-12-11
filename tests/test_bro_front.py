@@ -7,6 +7,7 @@ UI-пользователей — через API (make_user / delete_user_by_cre
 требованию, тест ожидаемо падает, пока открыт BUG-007.
 """
 
+import contextlib
 import time
 
 import allure
@@ -38,6 +39,7 @@ class TestBroFront:
                 page.open_sign_up()
                 page.fill_sign_up(email, PASSWORD)
             with allure.step("Кнопка активна — регистрируемся и ждём переход в приложение"):
+                page.wait_register_button_enabled()
                 assert page.register_button_enabled(), (
                     "кнопка должна активироваться при сильном пароле"
                 )
@@ -120,10 +122,8 @@ class TestBroFront:
         with allure.step("В приложении есть кнопка «Выйти из аккаунта»"):
             # Ожидание не роняет тест: упавшим должен стать ассерт, иначе xfail
             # не отличит дефект от сбоя стенда.
-            try:
+            with contextlib.suppress(TimeoutException):
                 WebDriverWait(driver, 10).until(lambda d: page.logout_button_present())
-            except TimeoutException:
-                pass
             assert page.logout_button_present(), (
                 "после входа через форму логина в приложении "
                 "должна быть кнопка «Выйти из аккаунта»"

@@ -163,7 +163,10 @@ def _delete_user_quietly(base_url, state):
         # Токен мог быть отозван (logout, смена пароля) — тихий фолбэк.
         delete_user_by_creds(base_url, email, password)
     except requests.RequestException as e:
-        warnings.warn(f"[уборка] {email}: сетевая ошибка {e} — не убран")
+        warnings.warn(
+            f"[уборка] {email}: сетевая ошибка {e} — не убран",
+            stacklevel=2,
+        )
 
 
 @pytest.fixture(scope="session")

@@ -3,7 +3,9 @@
 ## Основные файлы
 
 - `CODEX.md` — обязательные правила написания и ревью автотестов.
-- `requirements.txt` — selenium, pytest, allure-pytest, ruff, pytest-repeat.
+- `requirements.txt` — selenium, pytest, allure-pytest, ruff, pytest-repeat;
+  версии закреплены, обновление — отдельным коммитом с прогоном набора.
+- `ruff.toml` — правила линтера (`python -m ruff check .`).
 - `pages/` — Page Object'ы: общий слой `base_page.py` (`BasePage`)
   и страницы-наследники; `tests/` — тесты и `conftest.py`.
 - `docs/checklist.md` и `docs/test-cases/` — дизайн (автор — человек).
