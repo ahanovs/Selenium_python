@@ -78,6 +78,17 @@ class BroFrontPage(BasePage):
         """Без внутреннего ожидания — для внешнего WebDriverWait (TC-061)."""
         return self.driver.find_element(*self.REGISTER_BUTTON).is_enabled()
 
+    def wait_register_button_enabled(self, timeout=5):
+        """Ждёт активации кнопки регистрации.
+
+        React пересчитывает клиент-гейт после ввода асинхронно: чтение
+        сразу после send_keys ловит ещё не обновлённое состояние
+        (TC-060, 1 падение из 10 прогонов 2026-12-11).
+        """
+        WebDriverWait(self.driver, timeout).until(
+            EC.element_to_be_clickable(self.REGISTER_BUTTON)
+        )
+
     def fill_sign_up_password(self, password):
         """Заменяет пароль (Ctrl+A + ввод — поля под контролем React)."""
         field = self.driver.find_element(*self.PASSWORD_SIGN_UP)

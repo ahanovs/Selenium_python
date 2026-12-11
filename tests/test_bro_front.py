@@ -39,6 +39,7 @@ class TestBroFront:
                 page.open_sign_up()
                 page.fill_sign_up(email, PASSWORD)
             with allure.step("Кнопка активна — регистрируемся и ждём переход в приложение"):
+                page.wait_register_button_enabled()
                 assert page.register_button_enabled(), (
                     "кнопка должна активироваться при сильном пароле"
                 )
